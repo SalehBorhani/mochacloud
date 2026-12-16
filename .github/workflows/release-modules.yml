@@ -14,28 +14,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
-    env:
-      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.tofu-plugin-cache
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: opentofu/setup-opentofu@v1
-        with:
-          tofu_wrapper: false
-
-      - name: Format check
-        run: tofu fmt -check -recursive platform/core
-
-      - name: Validate every module
-        run: |
-          mkdir -p "$TF_PLUGIN_CACHE_DIR"
-          for dir in platform/core/*/; do
-            echo "::group::$dir"
-            tofu -chdir="$dir" init -backend=false -input=false
-            tofu -chdir="$dir" validate
-            echo "::endgroup::"
-          done
+    uses: ./.github/workflows/validate.yml
 
   release:
     needs: validate
@@ -43,7 +22,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      # v7 detects that this repo uses SHA-256 commit IDs; v5 and older fail.
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history and tags, to find each module's last version
 

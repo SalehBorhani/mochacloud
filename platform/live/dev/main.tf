@@ -21,7 +21,7 @@ module "vpc" {
 }
 
 module "artifacts_bucket" {
-  source = "../../core/s3-bucket"
+  source = "../../core/s3"
 
   # Account ID keeps the name globally unique.
   name          = "${local.name}-artifacts-${data.aws_caller_identity.current.account_id}"
