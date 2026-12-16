@@ -1,0 +1,53 @@
+name: release-modules
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "platform/core/**"
+  workflow_dispatch:
+
+# Two pushes close together must not compute the same version.
+concurrency:
+  group: release-modules
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.tofu-plugin-cache
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+
+      - name: Format check
+        run: tofu fmt -check -recursive platform/core
+
+      - name: Validate every module
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          for dir in platform/core/*/; do
+            echo "::group::$dir"
+            tofu -chdir="$dir" init -backend=false -input=false
+            tofu -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+
+  release:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # full history and tags, to find each module's last version
+
+      - name: Tag and release changed modules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/release-modules.sh
