@@ -1,11 +1,11 @@
-# s3-bucket
+# s3
 
 A private S3 bucket with safe defaults: public access blocked, ACLs disabled,
 SSE-S3 encryption, versioning on.
 
 ```hcl
 module "artifacts" {
-  source = "../../core/s3-bucket"
+  source = "../../core/s3"
 
   name = "mochacloud-dev-artifacts"
   tags = { Environment = "dev" }

@@ -1,0 +1,44 @@
+name: validate
+
+# Runs on every pull request that touches the platform, and is reused by
+# release-modules.yml so a module is never released without passing it.
+on:
+  pull_request:
+    paths:
+      - "platform/**"
+      - ".github/workflows/validate.yml"
+  workflow_call:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.tofu-plugin-cache
+      TF_IN_AUTOMATION: "true"
+    steps:
+      # v7 detects that this repo uses SHA-256 commit IDs; v5 and older fail.
+      - uses: actions/checkout@v7
+
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_wrapper: false
+
+      - name: Format check
+        run: tofu fmt -check -recursive -diff platform
+
+      - name: Validate core modules and live environments
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          failed=0
+          for dir in platform/core/*/ platform/live/*/; do
+            echo "::group::$dir"
+            if tofu -chdir="$dir" init -backend=false -input=false &&
+               tofu -chdir="$dir" validate; then
+              echo "::endgroup::"
+            else
+              echo "::endgroup::"
+              echo "::error::validation failed in $dir"
+              failed=1
+            fi
+          done
+          exit "$failed"

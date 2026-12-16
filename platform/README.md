@@ -6,7 +6,7 @@ Infrastructure as code for mochacloud on AWS, written for OpenTofu.
 platform/
 ├── core/                 # Reusable modules. No provider config, no state.
 │   ├── vpc/
-│   └── s3-bucket/
+│   └── s3/
 └── live/                 # Root modules: one folder = one state = one deployable env.
     └── dev/
 ```
@@ -55,12 +55,21 @@ Create `core/<name>/` with:
 Then call it from an environment with `source = "../../core/<name>"` while you
 develop it, and switch to a released version once it is tagged (below).
 
+## Pull request checks
+
+Every pull request that touches `platform/` runs
+[`.github/workflows/validate.yml`](../.github/workflows/validate.yml):
+`tofu fmt -check` on everything, then `tofu init -backend=false` and
+`tofu validate` in every `core/*` module and every `live/*` environment.
+Make it required in **Settings → Branches → branch protection for `master`**
+(status check `validate`) so a red check blocks the merge.
+
 ## Versioning and releases
 
 Every push to `master` that touches `platform/core/**` runs
 [`.github/workflows/release-modules.yml`](../.github/workflows/release-modules.yml):
 
-1. `tofu fmt -check` and `tofu validate` on every core module.
+1. The same checks as on pull requests (it reuses `validate.yml`).
 2. For each module that changed since its last tag, a new tag and GitHub release
    `<module>/v<major>.<minor>.<patch>`, e.g. `vpc/v1.2.0`.
 
@@ -71,7 +80,7 @@ that touched the module:
 |---|---|---|
 | `feat!: ...` or a `BREAKING CHANGE:` line in the body | major | `feat(vpc)!: rename cidr input` |
 | `feat: ...` | minor | `feat(vpc): add flow logs` |
-| anything else (`fix:`, `refactor:`, ...) | patch | `fix(s3-bucket): correct tag` |
+| anything else (`fix:`, `refactor:`, ...) | patch | `fix(s3): correct tag` |
 | only `docs:`, `chore:`, `ci:`, `test:`, `style:` | no release | `docs(vpc): typo` |
 
 Use the module name as the scope. It is only for readability: what decides
@@ -96,7 +105,7 @@ DRY_RUN=true .github/scripts/release-modules.sh   # from the repo root
 
 ## Next steps (learning path)
 
-1. **Remote state.** Create an S3 bucket for state (with this repo's `s3-bucket`
+1. **Remote state.** Create an S3 bucket for state (with this repo's `s3`
    module in a separate `bootstrap/` root), then add to `live/dev/versions.tf`:
    ```hcl
    backend "s3" {

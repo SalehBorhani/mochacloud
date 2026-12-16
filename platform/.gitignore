@@ -16,3 +16,6 @@ terraform.rc
 *.tfvars
 *.tfvars.json
 !*.tfvars.example
+
+# Modules do not pin providers; only live/ environments commit a lock file
+core/**/.terraform.lock.hcl
