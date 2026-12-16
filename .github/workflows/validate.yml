@@ -23,12 +23,14 @@ jobs:
         with:
           tofu_wrapper: false
 
+      - name: Create plugin cache dir
+        run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
       - name: Format check
         run: tofu fmt -check -recursive -diff platform
 
       - name: Validate core modules and live environments
         run: |
-          mkdir -p "$TF_PLUGIN_CACHE_DIR"
           failed=0
           for dir in platform/core/*/ platform/live/*/; do
             echo "::group::$dir"
